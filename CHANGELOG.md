@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.16.0 – 2026-12-02
+
+Punkte und Belohnungen.
+
+- Neues Modul `belohnungen` (Symbol `gift`, order 16, schemaVersion 1, Modulversion 1.0.0): Belohnungen mit Punktekosten anlegen, bearbeiten, löschen; einlösbar, wenn der Stand die Kosten erreicht; Einlösen bucht einen negativen Eintrag (Bezug `r-<uuid>`), Rückgängig setzt ihn auf 0. Verlauf aller Buchungen. Stand unter 0 (gleichzeitiges Einlösen offline auf zwei Geräten) wird rot angezeigt; Einlösen ist dann gesperrt. Sammlung `rewards` { name, cost, note, order } (sync).
+- Kern: Punktebuch `Points` / `ctx.points` – `set(bezug, betrag, grund, { at, reconcile })`, `balance()`, `list()`, `value(aktion)`, `settingsSection()`. Ablage `belohnungen/c:__points/<quellmodul>_<bezug>` (Trenner `_`, max. 64 Zeichen), nur der Kern schreibt; unveränderte Werte werden nicht neu geschrieben. Stand = Summe, immer berechnet. Ereignis `points:changed`.
+- Kern: Punktwerte je Modul. Module deklarieren `points: [{ id, label, default }]`; eingestellte Werte liegen synchronisiert unter `belohnungen/c:__pointvalues/<quellmodul>_<aktion>` (nur Abweichungen vom Standard). Neue Werte gelten für künftige Buchungen.
+- Kern: `__points` und `__pointvalues` werden synchronisiert und immer mit Schema 1 übertragen (unabhängig vom Schema des Moduls `belohnungen`). `CONFIG.POINTS_MODULE = 'belohnungen'` reserviert die Modul-ID.
+- Kern: „Daten löschen“ bei `belohnungen` markiert Punktebuch, Punktwerte und Belohnungen als gelöscht und synchronisiert das (gilt auf allen Geräten); Warnzeile im zweiten Bestätigungsdialog (`deleteWarning`). Bei anderen Modulen bleiben gebuchte Punkte stehen.
+- Modul `ziele` 1.2.0: `save()` bucht die Punkte des Check-ins (Bezug = Check-in-ID `d-…`/`w-…`); `background()` und Änderungen von anderen Geräten gleichen alle Check-ins idempotent ab (gelöschte Buchungen werden nicht wiederbelebt). Punktwerte (Tag 1, je Wochenziel 3, alle Wochenziele 5) im Einstellungsdialog des Moduls änderbar. Stern und `ledger` unverändert; keine Schema-Änderung.
+- Einstellungen → Dokumentation: Abschnitt „Belohnungen & Punkte“.
+
+Geänderte Dateien: `index.html`, `CHANGELOG.md`, `CLAUDE.md`. Worker, D1, `sw.js` und Manifest unverändert. Keine Datenmigration; bestehende Ziel-Punkte werden beim ersten Start ins Punktebuch übernommen.
+
 ## 1.15.1 – 2026-12-01
 
 - Dokumentation: Architektur (Projektdokument `ARCHITEKTUR.md`) auf 3.0 konsolidiert, Nachtrag eingearbeitet.

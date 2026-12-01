@@ -1,6 +1,6 @@
 # Persönliche App – Grundregeln für Claude
 
-Verbindliche Architektur: `ARCHITEKTUR.md` (Dokumentversion 3.0) im Claude-Projekt „Persönliche App“ (Variante A: App auf GitHub Pages, Push- und Sync-Dienst als Cloudflare Worker in `worker/`). Der frühere Nachtrag ist dort eingearbeitet. Dieselben Regeln stehen in `PROJEKTANWEISUNGEN.md` im Projekt.
+Verbindliche Architektur: `ARCHITEKTUR.md` (Dokumentversion 3.1) im Claude-Projekt „Persönliche App“ (Variante A: App auf GitHub Pages, Push- und Sync-Dienst als Cloudflare Worker in `worker/`). Der frühere Nachtrag ist dort eingearbeitet. Dieselben Regeln stehen in `PROJEKTANWEISUNGEN.md` im Projekt.
 
 ## Arbeitsweise
 
@@ -24,7 +24,12 @@ Verbindliche Architektur: `ARCHITEKTUR.md` (Dokumentversion 3.0) im Claude-Proje
 - Tab-Leiste scrollt waagerecht, wenn nicht alle Symbole passen (kein Scrollbalken); das aktive Symbol wird eingeblendet.
 - **Cleanes Layout:** knappe Beschriftungen, Abkürzungen, wo möglich nur Symbole (mit `aria-label`/`title`). Keine Erklär- oder Einrichtungstexte in Modulen und Einstellungen – Erklärungen gehören in **Einstellungen → Dokumentation** (bei neuen Funktionen dort ergänzen). Hinweise nur, wenn sie wirklich nötig sind (z. B. Datenverlust droht), dann einzeilig.
 - Einstellungen: Menü mit Unterseiten `#/einstellungen/<bereich>` (sync, benachrichtigungen, darstellung, daten, module, doku, ueber). Neue Einstellungsbereiche einem Menüpunkt zuordnen statt die Seite zu verlängern.
-- Startseite: Datum + Kennzahlen (`homeStats`) oben, Hinweise, Widgets (`widget`: ToDo-Fenster, darunter Mini-Übersicht Ernährung), darunter Modul-Schaltflächen nur für Module ohne `homeTile: false` (ausgeblendet: ToDos, Tägliche Ziele, Ernährung, Einkaufen).
+- Startseite: Datum + Kennzahlen (`homeStats`) oben, Hinweise, Widgets (`widget`: ToDo-Fenster, darunter Mini-Übersicht Ernährung), darunter Modul-Schaltflächen nur für Module ohne `homeTile: false` (ausgeblendet: ToDos, Tägliche Ziele, Belohnungen, Ernährung, Einkaufen).
+
+## Punkte
+
+- Punkte nur über `ctx.points.set(bezug, betrag, grund)` buchen – feste Bezüge je Aktion (z. B. Datensatz-ID), Betrag 0 = zurückgenommen, nie löschen. Punktwerte als `points: [{ id, label, default }]` im Modul deklarieren, Standard 0; einstellen über `ctx.points.settingsSection()` im Einstellungsdialog des Moduls.
+- Die Modul-ID `belohnungen` ist für das Punktebuch reserviert.
 
 ## Erinnerungen (Lehren aus 1.8.2–1.8.4)
 

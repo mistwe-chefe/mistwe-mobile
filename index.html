@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="app-version" content="1.15.1">
+  <meta name="app-version" content="1.16.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192-v5.png">
@@ -394,6 +394,39 @@
   @media (max-width: 380px) { [data-module="ziele"] .stat .v { font-size: 1.15rem; } }
   /* ==== ENDE MODUL-CSS: ziele ==== */
 
+  /* ==== CORE: PUNKTE (Abschnitt in Moduleinstellungen) ==== */
+  .pts-sec { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .pts-sec .pts-h { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: .9rem; }
+  .pts-sec .pts-h svg.icon { color: var(--warn); width: 18px; height: 18px; }
+  .pts-sec .pts-row { display: flex; align-items: center; gap: 10px; }
+  .pts-sec .pts-row span { flex: 1; min-width: 0; }
+  .pts-sec input.pts-in { width: 90px; flex: 0 0 90px; text-align: right; }
+  /* ==== ENDE CORE: PUNKTE ==== */
+
+  /* ==== MODUL-CSS: belohnungen ==== */
+  [data-module="belohnungen"] .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  [data-module="belohnungen"] .head h2 { flex: 1; margin: 0; }
+  [data-module="belohnungen"] .bal { display: flex; align-items: baseline; gap: 8px; }
+  [data-module="belohnungen"] .bal .v { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 8px; }
+  [data-module="belohnungen"] .bal .v svg.icon { color: var(--warn); width: 26px; height: 26px; }
+  [data-module="belohnungen"] .bal .l { color: var(--muted); }
+  [data-module="belohnungen"] .bal.neg { border-color: var(--danger); background: var(--danger-bg); }
+  [data-module="belohnungen"] .bal.neg .v, [data-module="belohnungen"] .bal.neg .v svg.icon { color: var(--danger); }
+  [data-module="belohnungen"] ul.rw-list { list-style: none; margin: 0 0 var(--gap); padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  [data-module="belohnungen"] li.rw { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  [data-module="belohnungen"] li.rw:last-child { border-bottom: 0; }
+  [data-module="belohnungen"] .rw-body { flex: 1; min-width: 0; cursor: pointer; padding: 4px 0; }
+  [data-module="belohnungen"] .rw-name { font-weight: 500; word-break: break-word; }
+  [data-module="belohnungen"] .rw-note { font-size: .85rem; color: var(--muted); white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  [data-module="belohnungen"] .pill svg.icon { width: 14px; height: 14px; }
+  [data-module="belohnungen"] ul.hist { list-style: none; padding: 4px 12px; }
+  [data-module="belohnungen"] .hist-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  [data-module="belohnungen"] .hist-row:last-child { border-bottom: 0; }
+  [data-module="belohnungen"] .amt { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ok); }
+  [data-module="belohnungen"] .amt.minus { color: var(--danger); }
+  [data-module="belohnungen"] .hist-row .sp { display: inline-block; width: 36px; }
+  /* ==== ENDE MODUL-CSS: belohnungen ==== */
+
   /* ==== MODUL-CSS: rechner ==== */
   [data-module="rechner"] { --c-body: #2a2c31; --c-key: #3a3d43; --c-key-hi: #4a4e55; --c-key-txt: #f3f4f6; --c-shift: #d9b65c; --c-alpha: #e0679a; --c-gold: #e9b93c; --c-lcd: #dfe5e1; --c-lcd-txt: #16191d; }
   /* Kein Scrollen: das Modul füllt genau den Platz zwischen Kopfzeile und Tab-Leiste (Größen per JS: --s, --sf, --lcd-h) */
@@ -590,14 +623,15 @@
 
   /* ---- CORE: Config ---- */
   const CONFIG = {
-    APP_VERSION: '1.15.1',
+    APP_VERSION: '1.16.0',
     DB_NAME: 'persoenliche-app',
     DB_VERSION: 1,                 // IndexedDB-Version: praktisch nie erhöhen
     LS_PREFIX: 'pa:',
     PUSH_API: '',                  // Standard-Adresse des Push-Dienstes, z. B. https://pa-push.<konto>.workers.dev (öffentlich, kein Geheimnis). In den Einstellungen überschreibbar.
     KDF_ITER: 600000,              // PBKDF2-Iterationen für neue Sync-Passwörter
     SYNC_INTERVAL_MS: 60000,       // Abgleich bei geöffneter App
-    RETIRED_MODULE_IDS: [],        // entfernte Modul-IDs bleiben hier für immer reserviert
+    RETIRED_MODULE_IDS: [],
+    POINTS_MODULE: 'belohnungen',  // reserviert: Bereich des zentralen Punktebuchs (Kern: Points)        // entfernte Modul-IDs bleiben hier für immer reserviert
     BACKUP_KEEP: 10,
     BACKUP_MAX: 20,
     TICK_MS: 30000,                // lokaler Erinnerungstakt
@@ -606,6 +640,13 @@
   };
 
   const CHANGELOG = [
+    { version: '1.16.0', date: '2026-12-02', items: [
+      'Neues Modul Belohnungen: eigene Belohnungen mit Punktekosten anlegen und mit Punkten einlösen, Einlösen rückgängig machen, Verlauf',
+      'Kern: zentrales Punktebuch (ctx.points), synchronisiert; Stand immer berechnet',
+      'Kern: Punktwerte je Modul einstellbar und auf allen Geräten gleich',
+      'Tägliche Ziele: Punkte werden ins Punktebuch übernommen (auch alle bisherigen); Punktwerte in den Ziele-Einstellungen änderbar',
+      'Daten von Belohnungen löschen: löscht das Punktebuch auf allen Geräten',
+    ] },
     { version: '1.15.1', date: '2026-12-01', items: [
       'Dokumentation: Architektur auf 3.0 zusammengeführt, Veröffentlichungs- und Changelog-Regeln vereinheitlicht',
       'Interner Changelog 1.15.0 an CHANGELOG.md angeglichen',
@@ -1155,7 +1196,8 @@
     },
     async deleteModuleData(moduleId) {
       await this.snapshot(`vor Löschen der Daten von ${moduleId}`);
-      await Store.kvDeleteModule(moduleId);
+      if (moduleId === Points.M) await Points.wipe();   // Punktebuch: auf allen Geräten löschen (synchronisiert)
+      else await Store.kvDeleteModule(moduleId);
       Store.changed(moduleId, null);
       Events.emit('reminders:changed', { moduleId });
     },
@@ -1237,6 +1279,7 @@
     target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     flame: '<path d="M12 3c.5 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.4 1.2-4 2.4-5 .2 1.6.9 2.6 1.9 3.1.6-2.9-.6-5.6.7-8.6z"/>',
     star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8C10.5 5 7 4 7 6.5S10 8 12 8zM12 8c1.5-3 5-4 5-1.5S14 8 12 8z"/>',
     calculator: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6h7v3h-7z"/><path d="M9 13h.01M12 13h.01M15 13h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01"/>',
     cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
   };
@@ -1417,6 +1460,7 @@
         if (!Number.isInteger(def.schemaVersion) || def.schemaVersion < 1) throw new Error(`schemaVersion fehlt (${def.id})`);
         if (typeof def.mount !== 'function') throw new Error(`mount() fehlt (${def.id})`);
         this.modules.set(def.id, def);
+        Points.register(def);
       } catch (e) { Log.error('Registrierung: ' + e.message); }
     },
     st(id) {
@@ -1438,6 +1482,7 @@
         moduleId: id,
         store,
         reminders: Reminders.forModule(id),
+        points: Points.forModule(id),
         notify: Notify.forModule(id),
         ui: { h: UI.h, icon: UI.icon, toast: UI.toast, confirm: UI.confirm, prompt: UI.prompt, dialog: UI.dialog, choose: UI.choose, list: UI.list, errorCard: UI.errorCard },
         router: Router.api,
@@ -1654,7 +1699,7 @@
     /** Server ist zuständig für das Auslösen von Erinnerungen, solange er kürzlich erreichbar war */
     active() { return this.enabled() && Date.now() - (this.state.lastOkAt || 0) < 15 * 60000; },
     register(m, c) { this.collections.add(`${m}/${c}`); },
-    isSyncRec(r) { return !!r.c && (r.c === '__reminders' || this.collections.has(`${r.m}/${r.c}`)); },
+    isSyncRec(r) { return !!r.c && (r.c === '__reminders' || Points.fixed(r.m, r.c) || this.collections.has(`${r.m}/${r.c}`)); },
     entry(kind, rec) { return { id: `${kind}:${rec.k}`, kind, k: rec.k, u: rec.u, tries: 0, createdAt: Date.now() }; },
     /** kv-Datensatz schreiben und im selben IndexedDB-Schritt für den Upload vormerken */
     async putWithOutbox(rec, kind) {
@@ -1734,7 +1779,7 @@
           const v = r.v;
           if (e.kind === 'item') {
             const def = Registry.modules.get(r.m);
-            items.push({ module: r.m, collection: r.c, id: r.n, schema: schemas[r.m] ?? (def ? def.schemaVersion : 1), updatedAt: v.updatedAt || r.u || 0, deleted: !!v.deletedAt, payload: await Crypto.encrypt(this.key, v, `${r.m}/${r.c}/${r.n}`) });
+            items.push({ module: r.m, collection: r.c, id: r.n, schema: Points.fixed(r.m, r.c) ? 1 : (schemas[r.m] ?? (def ? def.schemaVersion : 1)), updatedAt: v.updatedAt || r.u || 0, deleted: !!v.deletedAt, payload: await Crypto.encrypt(this.key, v, `${r.m}/${r.c}/${r.n}`) });
           } else {
             reminders.push({
               module: r.m, itemId: v.id, stage: v.stage, stageMin: v.stageMin, deadline: v.deadline ?? null, overdueMin: v.overdueMin ?? 15,
@@ -1777,7 +1822,7 @@
       for (const [m, c] of changed.values()) { Events.emit('store:changed', { moduleId: m, collection: c, remote: true }); Tabs.post({ type: 'changed', moduleId: m, collection: c }); }
     },
     async applyDecrypted(m, c, schema, v) {
-      const def = Registry.modules.get(m);
+      const def = Points.fixed(m, c) ? null : Registry.modules.get(m);   // Punktebuch: eigenes festes Schema 1
       const k = `${m}/c:${c}/${v.id}`;
       if (def && schema > def.schemaVersion) {
         const pk = `${m}/c:__pending/${c}.${v.id}`;
@@ -2283,6 +2328,126 @@
     },
   };
 
+  /* ---- CORE: Points (Punktebuch) ---- */
+  /* Zentrales Punktebuch im Bereich des Moduls „belohnungen“ (ID reserviert, CONFIG.POINTS_MODULE):
+       <M>/c:__points/<quellmodul>_<bezug>       { id, src, ref, amount, reason, at, … }  – nur der Kern schreibt
+       <M>/c:__pointvalues/<quellmodul>_<aktion> { id, src, action, value, … }            – eingestellte Punktwerte
+     Beide synchronisiert, immer mit Schema 1 (unabhängig vom Schema des Moduls belohnungen).
+     Stand = Summe aller Beträge, immer berechnet. Betrag 0 = zurückgenommen; Einträge werden nie hart gelöscht. */
+  const Points = {
+    M: CONFIG.POINTS_MODULE, C: '__points', V: '__pointvalues',
+    defs: new Map(),       // Quellmodul → [{ id, label, default }]
+    values: new Map(),     // <quellmodul>_<aktion> → Datensatz
+    ID_RE: /^[A-Za-z0-9_-]{1,64}$/,
+    key(c, id) { return `${this.M}/c:${c}/${id}`; },
+    fixed(m, c) { return m === this.M && (c === this.C || c === this.V); },
+    makeId(src, ref) {
+      const id = `${src}_${ref}`;
+      if (!this.ID_RE.test(id)) throw new Error(`Ungültige Punkte-ID „${id}“ (max. 64 Zeichen, A–Z a–z 0–9 _ -)`);
+      return id;
+    },
+    async load() {
+      this.values = new Map((await Store.kvByCollection(this.M, this.V)).map(r => [r.v.id, r.v]));
+    },
+    async write(c, rec) {
+      const kv = { k: this.key(c, rec.id), m: this.M, c, n: rec.id, v: rec, u: rec.updatedAt };
+      if (Sync.enabled()) await Sync.putWithOutbox(kv, 'item'); else await Store.kvPut(kv);
+      if (c === this.V) this.values.set(rec.id, rec);
+      Tabs.post({ type: 'changed', moduleId: this.M, collection: c });
+      Events.emit('points:changed', { src: rec.src });
+    },
+    /** Stand eines Bezugs setzen. opts.reconcile: Abgleich (gelöschte Einträge nicht wiederbeleben, 0 nicht neu anlegen). */
+    async set(src, ref, amount, reason = '', opts = {}) {
+      const id = this.makeId(src, ref);
+      amount = Math.round(Number(amount));
+      if (!Number.isFinite(amount)) throw new Error('Punkte: Betrag ungültig');
+      reason = String(reason || '').slice(0, 120);
+      const cur = await Store.kvGet(this.key(this.C, id));
+      const v = cur ? cur.v : null, now = Date.now();
+      if (opts.reconcile && (v ? v.deletedAt : amount === 0)) return false;
+      if (v && !v.deletedAt && v.amount === amount && v.reason === reason) return false;   // unverändert → nichts schreiben
+      const rec = v
+        ? { ...v, amount, reason, deletedAt: null, at: v.deletedAt ? (opts.at || now) : v.at, updatedAt: Math.max(now, (v.updatedAt || 0) + 1) }
+        : { id, src, ref: String(ref), amount, reason, at: opts.at || now, createdAt: now, updatedAt: now, deletedAt: null };
+      await this.write(this.C, rec);
+      return true;
+    },
+    async list() {
+      return (await Store.kvByCollection(this.M, this.C)).map(r => r.v).filter(v => !v.deletedAt).sort((a, b) => (b.at || 0) - (a.at || 0));
+    },
+    async balance() { return (await this.list()).reduce((s, e) => s + (Number(e.amount) || 0), 0); },
+    value(src, action) {
+      const r = this.values.get(`${src}_${action}`);
+      if (r && !r.deletedAt && Number.isFinite(r.value)) return r.value;
+      const d = (this.defs.get(src) || []).find(a => a.id === action);
+      return d ? (Number(d.default) || 0) : 0;
+    },
+    async setValue(src, action, n) {
+      const id = this.makeId(src, action);
+      const d = (this.defs.get(src) || []).find(a => a.id === action);
+      const def = d ? (Number(d.default) || 0) : 0;
+      const cur = this.values.get(id), now = Date.now();
+      const live = cur && !cur.deletedAt;
+      if (n === def) { if (live) await this.write(this.V, { ...cur, deletedAt: now, updatedAt: Math.max(now, (cur.updatedAt || 0) + 1) }); return; }
+      if (live && cur.value === n) return;
+      await this.write(this.V, cur
+        ? { ...cur, value: n, deletedAt: null, updatedAt: Math.max(now, (cur.updatedAt || 0) + 1) }
+        : { id, src, action, value: n, createdAt: now, updatedAt: now, deletedAt: null });
+    },
+    /** „Daten von belohnungen löschen“: alles als gelöscht markieren und synchronisieren (gilt auf allen Geräten) */
+    async wipe() {
+      if (Registry.modules.has(this.M)) { try { await Registry.ensureInit(this.M); } catch (_) {} }
+      const now = Date.now();
+      for (const r of await Store.kvByModule(this.M)) {
+        if (r.c == null || r.c === '__pending') { await IDB.run('kv', 'readwrite', s => { s.delete(r.k); }); continue; }
+        if (!r.v || r.v.deletedAt) continue;
+        const v = { ...r.v, deletedAt: now, updatedAt: Math.max(now, (r.v.updatedAt || 0) + 1) };
+        const kv = { ...r, v, u: v.updatedAt };
+        if (Sync.enabled() && Sync.isSyncRec(r)) await Sync.putWithOutbox(kv, 'item'); else await Store.kvPut(kv);
+      }
+      await this.load();
+      Tabs.post({ type: 'changed', moduleId: this.M, collection: this.C });
+      Events.emit('points:changed', {});
+    },
+    register(def) {
+      if (!Array.isArray(def.points)) return;
+      const acts = def.points.filter(a => a && /^[a-z0-9-]{1,30}$/i.test(a.id || '') && a.label);
+      if (acts.length) this.defs.set(def.id, acts.map(a => ({ id: a.id, label: String(a.label), default: Number(a.default) || 0 })));
+    },
+    start() {
+      Events.on('store:changed', e => {
+        if (!e || e.moduleId !== this.M) return;
+        if (e.collection && e.collection !== this.C && e.collection !== this.V) return;
+        (e.collection === this.C ? Promise.resolve() : this.load()).then(() => Events.emit('points:changed', { remote: !!e.remote })).catch(() => {});
+      });
+    },
+    forModule(src) {
+      const P = this;
+      return {
+        set: (ref, amount, reason, opts) => P.set(src, ref, amount, reason, opts),
+        list: () => P.list(),
+        balance: () => P.balance(),
+        value: action => P.value(src, action),
+        /** Abschnitt „Punkte“ für den Einstellungsdialog des Moduls: { el, save } oder null */
+        settingsSection() {
+          const acts = P.defs.get(src) || [];
+          if (!acts.length) return null;
+          const rows = acts.map(a => ({ a, inp: UI.h('input', { type: 'number', inputmode: 'numeric', min: 0, max: 9999, step: 1, value: String(P.value(src, a.id)), 'aria-label': `Punkte: ${a.label}`, class: 'pts-in' }) }));
+          return {
+            el: UI.h('div', { class: 'pts-sec' }, UI.h('div', { class: 'pts-h' }, UI.icon('star'), 'Punkte'),
+              ...rows.map(({ a, inp }) => UI.h('label', { class: 'pts-row' }, UI.h('span', {}, a.label), inp))),
+            async save() {
+              for (const { a, inp } of rows) {
+                const n = Math.round(Number(String(inp.value).replace(',', '.')));
+                if (Number.isFinite(n) && String(inp.value).trim() !== '') await P.setValue(src, a.id, Math.min(9999, Math.max(0, n)));
+              }
+            },
+          };
+        },
+      };
+    },
+  };
+
   /* ---- CORE: Outbox (Aktionen aus dem Service Worker) ---- */
   const Outbox = {
     async process() {
@@ -2484,6 +2649,8 @@
       await Log.load();
       await Settings.load();
       await Sync.load();
+      await Points.load();
+      Points.start();
       Push.subscribedHere = !!(await Store.metaGet('push', {})).subscribed;
       Notify.pushGranted = Push.subscribedHere;
       Tabs.start();
@@ -2889,7 +3056,7 @@
               h('details', { class: 'fold' }, h('summary', {}, 'Löschen'),
                 h('button', { class: 'btn btn-danger btn-sm', onclick: async () => {
                   if (!await confirm(`Alle Daten von „${m.name}“ löschen?`, { ok: 'Weiter', danger: true })) return;
-                  if (!await confirm(`Wirklich? Vorher wird ein Schnappschuss angelegt, über den du die Daten wiederherstellen kannst.`, { ok: 'Endgültig löschen', danger: true })) return;
+                  if (!await confirm(`${m.deleteWarning ? m.deleteWarning + '\n' : ''}Wirklich? Vorher wird ein Schnappschuss angelegt, über den du die Daten wiederherstellen kannst.`, { ok: 'Endgültig löschen', danger: true })) return;
                   await S.Backup.deleteModuleData(m.id); toast(`Daten von ${m.name} gelöscht`); renderBackup();
                 } }, 'Daten löschen')));
           })));
@@ -2916,10 +3083,18 @@
              'Startseite: ToDos von heute und Verpasste; Abhaken direkt dort, Antippen springt zum ToDo, + legt ein neues für heute an.']),
           doc('Tägliche Ziele',
             ['Abfrage jeden Abend (Standard 20:30) und sonntags für die Woche (20:00); im Modul über das Einstellungs-Symbol änderbar. Liegt die Uhrzeit in der Ruhezeit, kommt sie danach. Ist schon alles abgehakt, entfällt die Abfrage.',
-             `Punkte: alle Tagesziele erledigt +${1} · je Wochenziel +3 · alle Wochenziele +5 Bonus. Punkte werden beim Speichern festgehalten.`,
+             'Punkte (Standard): alle Tagesziele erledigt +1 · je Wochenziel +3 · alle Wochenziele +5 Bonus. Punkte werden beim Speichern festgehalten und ins Punktebuch (Belohnungen) übernommen.',
              'Serie (Flamme): Tage in Folge mit allen Tageszielen. Ein nicht beantworteter Tag beendet sie.',
              'Verlauf: die letzten 7 Tage und 2 Wochen lassen sich nachtragen.',
-             'Startseite oben rechts: Flamme = Tage in Folge, Stern = Punkte.']),
+             'Startseite oben rechts: Flamme = Tage in Folge, Stern = in den Zielen verdiente Punkte.',
+             'Punktwerte (Tag, je Wochenziel, alle Wochenziele) im Modul über das Einstellungs-Symbol änderbar. Neue Werte gelten ab dann; schon gebuchte Punkte bleiben. Wird ein vergangener Tag nachgetragen, gilt der Wert zum Zeitpunkt des Nachtragens.']),
+          doc('Belohnungen & Punkte',
+            ['Punkte aus anderen Modulen (zurzeit Tägliche Ziele) landen in einem gemeinsamen Punktebuch. Der Stand ist die Summe aller Buchungen und auf allen Geräten gleich.',
+             'Belohnungen mit Punktekosten selbst anlegen. Einlösbar, wenn der Stand mindestens die Kosten erreicht. Einlösen bucht die Kosten ab; im Verlauf lässt es sich rückgängig machen.',
+             'Wie viele Punkte eine Aktion bringt, stellst du im jeweiligen Modul ein (Abschnitt „Punkte“). Standard: Tägliche Ziele wie bisher, alle anderen Module 0.',
+             'Roter Stand (unter 0): Auf zwei Geräten wurde ohne Verbindung gleichzeitig eingelöst. Beide Einlösungen bleiben; eine im Verlauf rückgängig machen, wenn nötig.',
+             'Löschen der Daten eines anderen Moduls lässt gebuchte Punkte stehen. „Daten löschen“ bei Belohnungen löscht das Punktebuch und die Belohnungen auf allen Geräten (vorher Schnappschuss).',
+             'Der Stern bei den Zielen zeigt die dort verdienten Punkte; der Stand bei Belohnungen zieht Einlösungen ab.']),
           doc('Ernährung',
             ['Felder leeren und speichern löscht die Werte des Tages. + kcal rechnet zum Tageswert dazu.',
              'Claude fragen: öffnet einen neuen temporären Chat mit deinem Text – dort nur abschicken. Claude schätzt kcal, Eiweiß, Kohlenhydrate, Ballaststoffe und Fett und antwortet mit einem Codeblock („KCAL v2“). Den ganzen Codeblock kopieren und bei „Antwort“ einfügen, dann dazurechnen oder ersetzen.',
@@ -4079,7 +4254,8 @@
   <script>
   /* ==== MODUL: ziele ==== */
   (() => {
-    /* Punkte-Regeln – Punkte werden beim Speichern im Datensatz festgehalten, spätere Regeländerungen ändern die Vergangenheit nicht. */
+    /* Punkte-Regeln – Punkte werden beim Speichern im Datensatz festgehalten, spätere Regeländerungen ändern die Vergangenheit nicht.
+       Die Werte sind über ctx.points einstellbar (Aktionen siehe `points` unten); dies sind die Standardwerte. */
     const DAY_POINTS = 1;          // Tag mit allen Tageszielen erledigt
     const WEEK_GOAL_POINTS = 3;    // je erledigtem Wochenziel (Extra-Punkte)
     const WEEK_ALL_BONUS = 5;      // alle Wochenziele erledigt
@@ -4091,7 +4267,10 @@
     const DEFAULTS = { dailyOn: true, dailyTime: 20 * 60 + 30, weeklyOn: true, weeklyTime: 20 * 60 };
     const KIND_LABEL = { daily: 'Tagesziel', weekly: 'Wochenziel' };
 
-    let goals, checkins, ledger;
+    let goals, checkins, ledger, pts = null;
+    const pv = (action, def) => (pts ? pts.value(action) : def);
+    /** Text der Buchung im Punktebuch */
+    const pointsReason = (kind, key) => kind === 'daily' ? `Tagesziele ${key.slice(8, 10)}.${key.slice(5, 7)}.` : `Wochenziele KW ${Number(key.split('-W')[1]) || ''}`;
     let mounted = false, bgCtx = null, bgSubsLive = false;
 
     /* ---------- Datum ---------- */
@@ -4130,8 +4309,8 @@
     function pointsFor(kind, items) {
       if (!items.length) return 0;
       const n = items.filter(i => i.done).length;
-      if (kind === 'daily') return n === items.length ? DAY_POINTS : 0;
-      return n * WEEK_GOAL_POINTS + (n === items.length ? WEEK_ALL_BONUS : 0);
+      if (kind === 'daily') return n === items.length ? pv('day', DAY_POINTS) : 0;
+      return n * pv('week-goal', WEEK_GOAL_POINTS) + (n === items.length ? pv('week-all', WEEK_ALL_BONUS) : 0);
     }
     const byOrder = (a, b) => (a.order ?? a.createdAt ?? 0) - (b.order ?? b.createdAt ?? 0);
 
@@ -4162,7 +4341,18 @@
         points: pointsFor(kind, items),
         answeredAt: Date.now(), ...extra,
       };
-      return (await checkins.get(id)) ? checkins.update(id, data) : checkins.add({ ...data, id });
+      const res = (await checkins.get(id)) ? await checkins.update(id, data) : await checkins.add({ ...data, id });
+      if (pts) await pts.set(id, data.points, pointsReason(kind, p.key), { at: data.answeredAt });   // Punktebuch (Bezug = Check-in-ID)
+      return res;
+    }
+
+    /** Alle gespeicherten Punkte ins Punktebuch übernehmen (idempotent; gelöschte Buchungen bleiben gelöscht) */
+    let reconciling = false;
+    async function reconcilePoints() {
+      if (!pts || reconciling) return;
+      reconciling = true;
+      try { for (const r of await checkins.all()) await pts.set(r.id, Number(r.points) || 0, pointsReason(r.kind, r.key), { reconcile: true, at: r.answeredAt || r.start }); }
+      finally { reconciling = false; }
     }
 
     /** Nach Änderungen an den Zielen: gespeicherten Stand von heute und dieser Woche nachziehen */
@@ -4256,6 +4446,8 @@
       const re = ctx.util.debounce(() => armAll(ctx), 700);
       ctx.events.on('reminders:changed', e => { if (!e || !e.moduleId || e.moduleId === 'ziele') re(); });
       ctx.events.on('store:changed', e => { if (e && e.moduleId === 'ziele') re(); });
+      const rec = ctx.util.debounce(() => reconcilePoints().catch(err => ctx.log.warn('Punkte abgleichen: ' + err.message)), 1500);
+      ctx.events.on('store:changed', e => { if (e && e.moduleId === 'ziele' && e.remote && e.collection === 'checkins') rec(); });
       ctx.events.on('app:visible', re);
       // Abos, die während der Anzeige des Moduls entstehen, löst der Kern beim Verlassen – dann in unmount() neu anlegen
       bgSubsLive = !mounted;
@@ -4352,13 +4544,15 @@
       const dTime = h('input', { type: 'time', value: U.minToTime(c.dailyTime), 'aria-label': 'Uhrzeit der täglichen Abfrage' });
       const wOn = h('input', { type: 'checkbox', checked: c.weeklyOn });
       const wTime = h('input', { type: 'time', value: U.minToTime(c.weeklyTime), 'aria-label': 'Uhrzeit der Abfrage am Sonntag' });
+      const ptsSec = ctx.points.settingsSection();
       const ok = await dialog(close => h('form', { onsubmit: e => { e.preventDefault(); close(true); } },
         h('h3', { class: 'row', style: { gap: '8px' } }, ctx.ui.icon('settings'), 'Ziele'),
         h('div', { class: 'stack' },
           h('label', { class: 'switch' }, dOn, h('span', {}, 'Täglich abfragen')),
           h('label', { class: 'field' }, h('span', {}, 'Uhrzeit'), dTime),
           h('label', { class: 'switch' }, wOn, h('span', {}, 'Sonntags abfragen')),
-          h('label', { class: 'field' }, h('span', {}, 'Uhrzeit'), wTime)),
+          h('label', { class: 'field' }, h('span', {}, 'Uhrzeit'), wTime),
+          ptsSec ? ptsSec.el : null),
         h('div', { class: 'dlg-actions' },
           h('button', { type: 'button', class: 'btn', onclick: () => close(false) }, 'Abbrechen'),
           h('button', { type: 'submit', class: 'btn btn-primary' }, 'Speichern'))), { label: 'Ziele – Einstellungen' });
@@ -4368,6 +4562,7 @@
       await ctx.settings.set('weeklyOn', wOn.checked);
       if (dt != null) await ctx.settings.set('dailyTime', dt);
       if (wt != null) await ctx.settings.set('weeklyTime', wt);
+      if (ptsSec) await ptsSec.save();
       toast('Gespeichert');
       armAll(ctx);
     }
@@ -4375,19 +4570,26 @@
     App.register({
       id: 'ziele', name: 'Tägliche Ziele', icon: 'target', order: 15, homeTile: false,
       description: 'Tages- und Wochenziele mit Abfrage am Abend, Serie und Punkten', category: 'Alltag',
-      version: '1.1.1', schemaVersion: 1, migrations: {},
-      reminderToast: false,   // keine In-App-Leiste „… Ansehen“ für die Abfrage; nur die Mitteilung des Systems
+      version: '1.2.0', schemaVersion: 1, migrations: {},
+      reminderToast: false,
+      points: [
+        { id: 'day', label: 'Tag geschafft', default: DAY_POINTS },
+        { id: 'week-goal', label: 'Je Wochenziel', default: WEEK_GOAL_POINTS },
+        { id: 'week-all', label: 'Alle Wochenziele', default: WEEK_ALL_BONUS },
+      ],   // keine In-App-Leiste „… Ansehen“ für die Abfrage; nur die Mitteilung des Systems
 
       async init(ctx) {
         goals = ctx.store.collection('goals', { sync: true });        // { title, type: 'daily'|'weekly', order }
         checkins = ctx.store.collection('checkins', { sync: true });  // id d-JJJJ-MM-TT / w-JJJJ-Www: { kind, key, start, goals, done, complete, points, answeredAt }
         ledger = ctx.store.collection('ledger', { sync: true });      // für künftige Funktionen: { amount, reason, at } (Ausgaben negativ)
+        pts = ctx.points;
       },
 
       async background(ctx) {
         bgCtx = ctx;
         subscribeBg(ctx);
         setInterval(() => armAll(ctx), 5 * 60000);
+        reconcilePoints().catch(e => ctx.log.warn('Punkte abgleichen: ' + e.message));
         await armAll(ctx);
       },
 
@@ -4527,6 +4729,123 @@
     });
   })();
   /* ==== ENDE MODUL: ziele ==== */
+  </script>
+
+  <script>
+  /* ==== MODUL: belohnungen ==== */
+  (() => {
+    /* Belohnungen mit Punktekosten, eingelöst über das Punktebuch des Kerns (ctx.points).
+       Einlösen = eigener Eintrag mit negativem Betrag (Bezug r-<uuid>), Rückgängig = Betrag 0.
+       Die Modul-ID „belohnungen“ ist für das Punktebuch reserviert (CONFIG.POINTS_MODULE). */
+    let rewards;
+
+    const fmt = n => (Number(n) || 0).toLocaleString('de-DE');
+    const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
+
+    async function openReward(ctx, id) {
+      const { h, dialog, confirm, toast } = ctx.ui;
+      const r = id ? await rewards.get(id) : null;
+      if (id && !r) { toast('Nicht gefunden'); return; }
+      const nameIn = h('input', { type: 'text', value: r ? r.name : '', placeholder: 'z. B. Kinoabend', autofocus: true, autocomplete: 'off', 'aria-label': 'Name' });
+      const costIn = h('input', { type: 'number', inputmode: 'numeric', min: 1, step: 1, value: r ? String(r.cost) : '', placeholder: 'Punkte', 'aria-label': 'Punktekosten' });
+      const noteIn = h('textarea', { placeholder: 'Notiz', 'aria-label': 'Notiz' }); noteIn.value = r ? (r.note || '') : '';
+      const res = await dialog(close => h('form', { onsubmit: e => { e.preventDefault(); close('save'); } },
+        h('h3', {}, r ? 'Belohnung bearbeiten' : 'Neue Belohnung'),
+        h('div', { class: 'stack' }, nameIn, h('label', { class: 'field' }, h('span', {}, 'Punkte'), costIn), noteIn),
+        h('div', { class: 'dlg-actions' },
+          r ? h('button', { type: 'button', class: 'btn btn-ghost', style: { marginRight: 'auto', color: 'var(--danger)' }, onclick: () => close('delete') }, 'Löschen') : null,
+          h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Abbrechen'),
+          h('button', { type: 'submit', class: 'btn btn-primary' }, 'Speichern'))), { label: 'Belohnung' });
+      if (res === 'save') {
+        const name = nameIn.value.trim().slice(0, 120);
+        const cost = Math.round(Number(String(costIn.value).replace(',', '.')));
+        if (!name) { toast('Name fehlt'); return; }
+        if (!Number.isFinite(cost) || cost < 1) { toast('Punkte ≥ 1'); return; }
+        const data = { name, cost: Math.min(cost, 999999), note: noteIn.value.trim().slice(0, 1000) };
+        if (r) await rewards.update(id, data); else await rewards.add({ ...data, order: Date.now() });
+        toast('Gespeichert');
+      } else if (res === 'delete') {
+        if (!(await confirm(`„${r.name}“ löschen? Eingelöste Punkte bleiben gebucht.`, { ok: 'Löschen', danger: true }))) return;
+        await rewards.remove(id);
+        toast('Gelöscht', { action: 'Rückgängig', onAction: () => rewards.update(id, { deletedAt: null }) });
+      }
+    }
+
+    async function redeem(ctx, r) {
+      const { confirm, toast } = ctx.ui;
+      const bal = await ctx.points.balance();
+      if (bal < r.cost) { toast('Zu wenig Punkte'); return; }
+      if (!(await confirm(`„${r.name}“ für ${fmt(r.cost)} Punkte einlösen?`, { ok: 'Einlösen' }))) return;
+      const ref = 'r-' + ctx.util.uuid();
+      await ctx.points.set(ref, -r.cost, r.name);
+      toast(`Eingelöst · −${fmt(r.cost)}`, { action: 'Rückgängig', onAction: () => ctx.points.set(ref, 0, r.name) });
+    }
+
+    App.register({
+      id: 'belohnungen', name: 'Belohnungen', icon: 'gift', order: 16, homeTile: false,
+      description: 'Belohnungen mit Punkten aus anderen Modulen einlösen', category: 'Alltag',
+      version: '1.0.0', schemaVersion: 1, migrations: {},
+      deleteWarning: 'Löscht auch das gesamte Punktebuch auf allen Geräten.',
+
+      async init(ctx) {
+        rewards = ctx.store.collection('rewards', { sync: true });   // { name, cost, note, order }
+      },
+
+      async mount(el, ctx) {
+        const { h } = ctx.ui; const U = ctx.util;
+        const balBox = h('div'), listBox = h('div'), histBox = h('div');
+        el.append(
+          h('div', { class: 'head' },
+            h('h2', {}, 'Belohnungen'),
+            h('button', { class: 'btn btn-ghost', title: 'Neue Belohnung', 'aria-label': 'Neue Belohnung', disabled: ctx.readOnly, onclick: () => openReward(ctx) }, ctx.ui.icon('plus'))),
+          balBox, listBox, histBox);
+        let histOpen = false;
+
+        const render = async () => {
+          const [bal, entries, list] = await Promise.all([ctx.points.balance(), ctx.points.list(), rewards.all()]);
+          const neg = bal < 0;
+          balBox.replaceChildren(h('div', { class: 'card bal' + (neg ? ' neg' : '') },
+            h('div', { class: 'v', title: 'Punktestand' }, ctx.ui.icon(neg ? 'alert' : 'star'), (neg ? '−' : '') + fmt(Math.abs(bal))),
+            h('div', { class: 'l' }, 'Punkte')));
+
+          list.sort((a, b) => (a.cost - b.cost) || ((a.order || 0) - (b.order || 0)));
+          listBox.replaceChildren(list.length
+            ? h('ul', { class: 'rw-list' }, list.map(r => {
+                const ok = bal >= r.cost && !ctx.readOnly;
+                return h('li', { class: 'rw' + (ok ? ' ok' : '') },
+                  h('div', { class: 'rw-body', onclick: () => !ctx.readOnly && openReward(ctx, r.id) },
+                    h('div', { class: 'rw-name' }, r.name),
+                    r.note ? h('div', { class: 'rw-note' }, r.note) : null),
+                  h('span', { class: 'pill' + (ok ? ' green' : '') }, ctx.ui.icon('star'), fmt(r.cost)),
+                  h('button', { class: 'btn btn-sm' + (ok ? ' btn-primary' : ''), disabled: !ok, title: ok ? 'Einlösen' : `Noch ${fmt(r.cost - bal)} Punkte`, 'aria-label': `„${r.name}“ einlösen`, onclick: () => redeem(ctx, r) }, ctx.ui.icon('gift')));
+              }))
+            : h('div', { class: 'card empty small' }, 'Keine Belohnungen'));
+
+          const shown = entries.filter(e => e.amount !== 0).slice(0, 200);
+          if (!shown.length) { histBox.replaceChildren(); return; }
+          const det = h('details', { class: 'fold', open: histOpen, ontoggle: () => { histOpen = det.open; } },
+            h('summary', {}, 'Verlauf'),
+            h('ul', { class: 'card hist' }, shown.map(e => {
+              const own = e.src === 'belohnungen' && e.amount < 0;
+              return h('li', { class: 'hist-row' },
+                h('div', { class: 'grow' }, h('div', {}, e.reason || e.src), h('div', { class: 'small muted' }, U.formatDate(e.at, false))),
+                h('span', { class: 'amt' + (e.amount < 0 ? ' minus' : '') }, signed(e.amount)),
+                own && !ctx.readOnly ? h('button', { class: 'btn btn-ghost btn-sm', title: 'Rückgängig', 'aria-label': 'Einlösung rückgängig', onclick: async () => {
+                  if (await ctx.ui.confirm(`Einlösung „${e.reason}“ rückgängig machen?`, { ok: 'Rückgängig' })) await ctx.points.set(e.ref, 0, e.reason);
+                } }, ctx.ui.icon('repeat')) : h('span', { class: 'sp' }));
+            })));
+          histBox.replaceChildren(det);
+        };
+
+        const re = U.debounce(render, 120);
+        ctx.events.on('points:changed', re);
+        ctx.events.on('store:changed', e => { if (e.moduleId === 'belohnungen') re(); });
+        ctx.events.on('app:visible', re);
+        await render();
+      },
+    });
+  })();
+  /* ==== ENDE MODUL: belohnungen ==== */
   </script>
 
   <script>
