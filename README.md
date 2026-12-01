@@ -6,9 +6,10 @@ Modulare, persönliche Web-App. Läuft statisch auf GitHub Pages, Daten liegen i
 
 Automatisch über GitHub Actions (`.github/workflows/deploy.yml`, Pages-Quelle: *GitHub Actions*):
 
-- Push auf einen Branch `claude/**` → wird automatisch in `main` übernommen, der Branch gelöscht und die App veröffentlicht.
-- Push auf `main` → App wird veröffentlicht.
-- Verlauf und Status: Tab *Actions* im Repo.
+- **Regel:** direkt auf `main` pushen → die App wird veröffentlicht.
+- Darf eine Sitzung nicht auf `main` pushen: auf einen Branch `claude/<kurzname>` pushen → der Workflow übernimmt ihn in `main` (fast-forward, sonst Merge-Commit), löscht den Branch und veröffentlicht.
+- Danach den Lauf im Tab *Actions* prüfen. Bei einem Merge-Konflikt wird nichts veröffentlicht.
+- Jeder Push auf `main` baut auch den Worker (Cloudflare Workers Builds, Root `worker/`).
 
 App: https://mistwe-chefe.github.io/mistwe-mobile/
 
@@ -22,4 +23,4 @@ Anleitung: [`worker/README.md`](worker/README.md). Danach in der App: *Einstellu
 
 Nur `index.html` ersetzen (außer Infrastrukturdateien ändern sich ausdrücklich). Daten bleiben erhalten; vor jedem Versionswechsel legt die App automatisch einen Schnappschuss an.
 
-Architektur: siehe Projektdokument `ARCHITEKTUR.md`.
+Architektur: Projektdokument `ARCHITEKTUR.md` (3.0). Arbeitsregeln: `CLAUDE.md`. Changelog: `CHANGELOG.md` (Hauptquelle).

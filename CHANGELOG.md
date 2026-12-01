@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.1 – 2026-12-01
+
+- Dokumentation: Architektur (Projektdokument `ARCHITEKTUR.md`) auf 3.0 konsolidiert, Nachtrag eingearbeitet.
+- Veröffentlichungsregel in `CLAUDE.md`, `README.md`, `PROJEKTANWEISUNGEN.md` und Architektur einheitlich: direkt auf `main`, sonst `claude/<kurzname>` über den Workflow; danach Actions-Lauf prüfen.
+- Changelog-Regel festgelegt: `CHANGELOG.md` ist die Hauptquelle, der interne Changelog in `index.html` die Kurzfassung. Eintrag 1.15.0 in beiden angeglichen.
+
+Geänderte Dateien: `index.html` (nur Version und interner Changelog), `CHANGELOG.md`, `CLAUDE.md`, `README.md`. Worker, `sw.js` und Manifest unverändert. Keine Datenänderung.
+
 ## 1.15.0 – 2026-11-28
 
 - Modul `todos` 2.0.0: Jedes ToDo gehört zu einem Tag (Feld `day`, JJJJ-MM-TT), Frist ist 23:59. Tage durchblättern (‹ ›), Antippen des Datums springt zu heute.
@@ -7,6 +15,7 @@
 - Offene ToDos vergangener Tage verlieren den Tag (`day: null`, `missedFrom`) und stehen unter „Verpasst“; sie erinnern weiter im Intervall, bis sie abgehakt oder einem neuen Tag zugewiesen werden.
 - Timer bis 23:59 mit Farbskala Grün (Ende der Ruhezeit) → Rot (23:59) ersetzt die „×“-Anzeige. Erste Erinnerung am Tag: Ende der Ruhezeit (bzw. 07:00), danach im Intervall.
 - Bestehende offene ToDos werden einmalig auf heute gesetzt, Abgaben entfallen (`deadline: null`). Neue optionale Felder, Schema bleibt 1.
+- Moduleinstellung „Überfällig“ (`overdueMin`) entfällt; es bleibt das Standard-Intervall (`defaultIntervalMin`).
 - Kern + Worker: Eskalation entfernt (`Schedule.nextAt` / `worker/src/schedule.js` = immer Intervall), Option „Abgaben dürfen stören“ entfernt, Worker sendet keine Abgabe mehr im Push.
 - Startseite: ToDo-Fenster zeigt Verpasste und heutige ToDos.
 

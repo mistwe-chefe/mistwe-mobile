@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="app-version" content="1.15.0">
+  <meta name="app-version" content="1.15.1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192-v5.png">
@@ -590,7 +590,7 @@
 
   /* ---- CORE: Config ---- */
   const CONFIG = {
-    APP_VERSION: '1.15.0',
+    APP_VERSION: '1.15.1',
     DB_NAME: 'persoenliche-app',
     DB_VERSION: 1,                 // IndexedDB-Version: praktisch nie erhöhen
     LS_PREFIX: 'pa:',
@@ -606,6 +606,10 @@
   };
 
   const CHANGELOG = [
+    { version: '1.15.1', date: '2026-12-01', items: [
+      'Dokumentation: Architektur auf 3.0 zusammengeführt, Veröffentlichungs- und Changelog-Regeln vereinheitlicht',
+      'Interner Changelog 1.15.0 an CHANGELOG.md angeglichen',
+    ] },
     { version: '1.15.0', date: '2026-11-28', items: [
       'Modul todos 2.0.0: ToDos gehören zu einem Tag (Frist 23:59) statt einer Abgabe; Tage durchblättern mit ‹ ›, Antippen des Datums → heute',
       'Modul todos: Tag beim Anlegen und Bearbeiten wählen (Heute/Morgen/Übermorgen/Datum); Verschieben über die Bearbeitung',
@@ -613,6 +617,7 @@
       'Modul todos: Timer bis 23:59 statt „×“-Anzeige, Farbe von Grün (Ende Ruhezeit) bis Rot (23:59); erste Erinnerung am Tag zum Ende der Ruhezeit',
       'Modul todos: bestehende offene ToDos → heute, Abgaben entfallen; Einstellung „Überfällig“ entfernt',
       'Kern + Worker: Eskalation entfernt – Erinnerungen immer im gewählten Intervall; Option „Abgaben dürfen stören“ entfernt',
+      'Startseite: ToDo-Fenster zeigt verpasste und heutige ToDos',
     ] },
     { version: '1.14.0', date: '2026-11-28', items: [
       'Einstellungen als Menü: Push & Sync, Benachrichtigungen, Darstellung, Daten & Speicher, Module, Dokumentation, Über & Diagnose – je mit kurzem Status, Bereiche auf eigenen Unterseiten (#/einstellungen/<bereich>) mit Zurück-Pfeil',

@@ -1,19 +1,20 @@
 # Persönliche App – Grundregeln für Claude
 
-Verbindliche Architektur: `ARCHITEKTUR.md` im Claude-Projekt „Persönliche App“ (Variante A: App auf GitHub Pages, Push- und Sync-Dienst als Cloudflare Worker in `worker/`).
+Verbindliche Architektur: `ARCHITEKTUR.md` (Dokumentversion 3.0) im Claude-Projekt „Persönliche App“ (Variante A: App auf GitHub Pages, Push- und Sync-Dienst als Cloudflare Worker in `worker/`). Der frühere Nachtrag ist dort eingearbeitet. Dieselben Regeln stehen in `PROJEKTANWEISUNGEN.md` im Projekt.
 
 ## Arbeitsweise
 
-1. **Direkt auf `main` pushen.** Kein Branch, kein Pull Request. Jede fertige Änderung wird sofort committet und gepusht (GitHub Pages veröffentlicht automatisch).
+1. **Veröffentlichen:** Direkt auf `main` pushen. Darf die Sitzung nicht auf `main` pushen, auf einen Branch `claude/<kurzname>` pushen; der Workflow `.github/workflows/deploy.yml` übernimmt ihn in `main` (fast-forward, sonst Merge-Commit), löscht den Branch und veröffentlicht. Kein Pull Request. **Danach den Actions-Lauf prüfen** (Workflow „Veröffentlichen“; bei Worker-Änderungen auch „Workers Builds: pa-push“). Bei einem Merge-Konflikt bricht der Workflow ab und veröffentlicht nichts – dann melden. Meldet `deploy-pages` „Multiple artifacts“, den Lauf neu starten.
 2. **Alles mit aktualisieren**, was zur Änderung gehört:
-   - `APP_VERSION` (Konstante **und** Meta-Tag `app-version`) erhöhen, interner `CHANGELOG` in `index.html` und `CHANGELOG.md` ergänzen (mit Liste der geänderten Dateien).
+   - `APP_VERSION` (Konstante **und** Meta-Tag `app-version`) erhöhen.
+   - **Changelog:** Hauptquelle ist `CHANGELOG.md` – vollständig, mit technischen Details, Liste der geänderten Dateien und Hinweisen zu Daten/Worker. Der interne `CHANGELOG` in `index.html` ist die Kurzfassung für *Einstellungen → Über*: gleiche Version und gleiches Datum, je Änderung eine Zeile, ohne Dateiliste und Deploy-Hinweise. Reihenfolge: zuerst `CHANGELOG.md`, daraus den internen Eintrag ableiten.
    - Bei Änderungen an `sw.js`: `SW_VERSION` erhöhen. Modulversion (`version`) des geänderten Moduls erhöhen.
    - Die neue `index.html` im Claude-Projekt ersetzen (`claude/index.html`), betroffene Projektdokumente nachziehen.
 3. Neue Version = vollständige neue `index.html` (nie nur Ausschnitte).
 4. Ändert sich der Worker: zuerst Worker deployen, dann Frontend. Worker-API nur abwärtskompatibel. Neue D1-Migration = neue Datei.
 5. Kein Datenverlust: Modul-IDs nie ändern, veröffentlichte Migrationen nie ändern, Schema-Version bei Strukturänderungen erhöhen und Migration mitliefern.
 6. Keine Geheimnisse und keine persönlichen Daten im Repo.
-7. Erinnerungsregel (ab 1.15.0 ohne Eskalation: immer Intervall) existiert in `index.html` (Kern: Schedule) und `worker/src/schedule.js` – immer an beiden Stellen ändern.
+7. Erinnerungsregel (immer das gewählte Intervall) existiert in `index.html` (Kern: Schedule) und `worker/src/schedule.js` – immer an beiden Stellen ändern und mit `Schedule.selfTest()` bzw. `worker/test/schedule.test.mjs` prüfen.
 8. Vor dem Push prüfen: alle `<script>`-Blöcke syntaktisch fehlerfrei (`node --check`), bei Änderungen an Erinnerungen/Sync möglichst im Browser testen.
 
 ## Oberfläche
