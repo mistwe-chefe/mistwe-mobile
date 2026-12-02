@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="app-version" content="1.16.0">
+  <meta name="app-version" content="1.17.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192-v5.png">
@@ -402,6 +402,11 @@
   .pts-sec .pts-row span { flex: 1; min-width: 0; }
   .pts-sec input.pts-in { width: 90px; flex: 0 0 90px; text-align: right; }
   /* ==== ENDE CORE: PUNKTE ==== */
+  dialog.dlg .macro-goals .mg-h { font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+  dialog.dlg .macro-goals .mg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  dialog.dlg .macro-goals .mg { background: var(--surface-2); border-radius: var(--radius-sm); padding: 6px 8px; }
+  dialog.dlg .macro-goals .mg .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+  dialog.dlg .macro-goals .mg .l { font-size: .72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* ==== MODUL-CSS: belohnungen ==== */
   [data-module="belohnungen"] .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -623,7 +628,7 @@
 
   /* ---- CORE: Config ---- */
   const CONFIG = {
-    APP_VERSION: '1.16.0',
+    APP_VERSION: '1.17.0',
     DB_NAME: 'persoenliche-app',
     DB_VERSION: 1,                 // IndexedDB-Version: praktisch nie erhöhen
     LS_PREFIX: 'pa:',
@@ -640,6 +645,13 @@
   };
 
   const CHANGELOG = [
+    { version: '1.17.0', date: '2026-12-02', items: [
+      'ToDos: Punkte für jedes abgehakte ToDo und wenn alle ToDos eines Tages erledigt sind (Werte im Modul unter „Punkte“)',
+      'Ernährung: Punkte für kcal unter Ziel und für erreichtes Eiweiß-Ziel (Werte im Modul unter „Punkte“)',
+      'Ernährung: Makro-Ziele automatisch – Eiweiß 1,6 g/kg (aktuellstes Gewicht), Fett 30 % der Ziel-kcal, Kohlenhydrate = Rest, Ballaststoffe 30 g',
+      'Ernährung: Ziele gelten auf allen Geräten; Startseite zeigt Eiweiß „x / Ziel“',
+      'Kern: Hintergrund-Abgleiche der Module laufen dauerhaft weiter, auch nach dem Verlassen des Moduls',
+    ] },
     { version: '1.16.0', date: '2026-12-02', items: [
       'Neues Modul Belohnungen: eigene Belohnungen mit Punktekosten anlegen und mit Punkten einlösen, Einlösen rückgängig machen, Verlauf',
       'Kern: zentrales Punktebuch (ctx.points), synchronisiert; Stand immer berechnet',
@@ -1545,6 +1557,18 @@
       catch (e) { Log.error('widget: ' + e.message, id); el.replaceChildren(UI.errorCard(e)); }
       return () => { offs.splice(0).forEach(f => { try { f(); } catch (_) {} }); };
     },
+    /** background()-Hook mit eigenem Kontext: Ereignis-Abos und Intervalle bleiben dauerhaft (nicht an mount/unmount gebunden) */
+    async background(id) {
+      const def = this.modules.get(id);
+      if (!def || typeof def.background !== 'function') return;
+      const base = this.ctx(id);
+      const bctx = Object.create(base);
+      bctx.background = true;
+      bctx.events = { ...base.events, on: (name, fn) => Events.on(name, fn) };
+      bctx.every = (ms, fn) => { const t = setInterval(fn, ms); return () => clearInterval(t); };
+      try { await this.ensureInit(id); await def.background(bctx); }
+      catch (e) { Log.error('background: ' + e.message, id); }
+    },
     unmount(id) {
       const def = this.modules.get(id), st = this.st(id);
       if (!st.mounted) return;
@@ -2356,7 +2380,8 @@
       Tabs.post({ type: 'changed', moduleId: this.M, collection: c });
       Events.emit('points:changed', { src: rec.src });
     },
-    /** Stand eines Bezugs setzen. opts.reconcile: Abgleich (gelöschte Einträge nicht wiederbeleben, 0 nicht neu anlegen). */
+    /** Stand eines Bezugs setzen. opts.reconcile: Abgleich (gelöschte Einträge nicht wiederbeleben, 0 nicht neu anlegen).
+        opts.force: auch bei unverändertem Betrag schreiben (setzt updatedAt = „bewertet am“). */
     async set(src, ref, amount, reason = '', opts = {}) {
       const id = this.makeId(src, ref);
       amount = Math.round(Number(amount));
@@ -2365,7 +2390,7 @@
       const cur = await Store.kvGet(this.key(this.C, id));
       const v = cur ? cur.v : null, now = Date.now();
       if (opts.reconcile && (v ? v.deletedAt : amount === 0)) return false;
-      if (v && !v.deletedAt && v.amount === amount && v.reason === reason) return false;   // unverändert → nichts schreiben
+      if (v && !v.deletedAt && v.amount === amount && v.reason === reason && !opts.force) return false;   // unverändert → nichts schreiben
       const rec = v
         ? { ...v, amount, reason, deletedAt: null, at: v.deletedAt ? (opts.at || now) : v.at, updatedAt: Math.max(now, (v.updatedAt || 0) + 1) }
         : { id, src, ref: String(ref), amount, reason, at: opts.at || now, createdAt: now, updatedAt: now, deletedAt: null };
@@ -2425,6 +2450,8 @@
       const P = this;
       return {
         set: (ref, amount, reason, opts) => P.set(src, ref, amount, reason, opts),
+        /** Eintrag eines Bezugs (auch gelöschte, deletedAt gesetzt) oder null */
+        async get(ref) { const r = await Store.kvGet(P.key(P.C, P.makeId(src, ref))); return r ? U.clone(r.v) : null; },
         list: () => P.list(),
         balance: () => P.balance(),
         value: action => P.value(src, action),
@@ -2664,7 +2691,7 @@
       Notify.refreshPermission().then(() => Push.refresh()).catch(e => Log.warn('Push: ' + e.message));
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Notify.refreshPermission().then(() => Push.refresh()).catch(() => {}); });
       Outbox.process();
-      for (const def of Registry.list()) if (typeof def.background === 'function') Registry.call(def.id, 'background').catch(() => {});
+      for (const def of Registry.list()) if (typeof def.background === 'function') Registry.background(def.id);
       Reminders.start();
       Backup.daily();
       Events.on('settings:changed', ({ key }) => { if (key === 'hiddenModules') { Shell.render(); } });
@@ -3080,7 +3107,8 @@
              'Tag ändern: ToDo antippen → Tag wählen. Neue ToDos landen auf dem gerade angezeigten Tag (vergangene Tage → heute).',
              'Verpasst: Offene ToDos eines vergangenen Tages verlieren ihren Tag und stehen unter „Verpasst“ (bei heute). Sie erinnern weiter im Intervall, bis du sie abhakst oder einem neuen Tag zuweist.',
              'Symbole: ↻ Intervall · Glocke nächste Erinnerung · Uhr = Zeit bis 23:59, Farbe von Grün (Ende der Ruhezeit) bis Rot (23:59).',
-             'Startseite: ToDos von heute und Verpasste; Abhaken direkt dort, Antippen springt zum ToDo, + legt ein neues für heute an.']),
+             'Startseite: ToDos von heute und Verpasste; Abhaken direkt dort, Antippen springt zum ToDo, + legt ein neues für heute an.',
+             'Punkte (Wert im Modul unter „Punkte“, Standard 0): „ToDo abgehakt“ je erledigtem ToDo, „Alle ToDos des Tages“, wenn alle ToDos eines Tages erledigt sind und keines verpasst wurde. Wieder öffnen nimmt die Punkte zurück; gebuchte Punkte behalten ihren Wert.']),
           doc('Tägliche Ziele',
             ['Abfrage jeden Abend (Standard 20:30) und sonntags für die Woche (20:00); im Modul über das Einstellungs-Symbol änderbar. Liegt die Uhrzeit in der Ruhezeit, kommt sie danach. Ist schon alles abgehakt, entfällt die Abfrage.',
              'Punkte (Standard): alle Tagesziele erledigt +1 · je Wochenziel +3 · alle Wochenziele +5 Bonus. Punkte werden beim Speichern festgehalten und ins Punktebuch (Belohnungen) übernommen.',
@@ -3089,7 +3117,7 @@
              'Startseite oben rechts: Flamme = Tage in Folge, Stern = in den Zielen verdiente Punkte.',
              'Punktwerte (Tag, je Wochenziel, alle Wochenziele) im Modul über das Einstellungs-Symbol änderbar. Neue Werte gelten ab dann; schon gebuchte Punkte bleiben. Wird ein vergangener Tag nachgetragen, gilt der Wert zum Zeitpunkt des Nachtragens.']),
           doc('Belohnungen & Punkte',
-            ['Punkte aus anderen Modulen (zurzeit Tägliche Ziele) landen in einem gemeinsamen Punktebuch. Der Stand ist die Summe aller Buchungen und auf allen Geräten gleich.',
+            ['Punkte aus anderen Modulen (Tägliche Ziele, ToDos, Ernährung) landen in einem gemeinsamen Punktebuch. Der Stand ist die Summe aller Buchungen und auf allen Geräten gleich.',
              'Belohnungen mit Punktekosten selbst anlegen. Einlösbar, wenn der Stand mindestens die Kosten erreicht. Einlösen bucht die Kosten ab; im Verlauf lässt es sich rückgängig machen.',
              'Wie viele Punkte eine Aktion bringt, stellst du im jeweiligen Modul ein (Abschnitt „Punkte“). Standard: Tägliche Ziele wie bisher, alle anderen Module 0.',
              'Roter Stand (unter 0): Auf zwei Geräten wurde ohne Verbindung gleichzeitig eingelöst. Beide Einlösungen bleiben; eine im Verlauf rückgängig machen, wenn nötig.',
@@ -3098,9 +3126,11 @@
           doc('Ernährung',
             ['Felder leeren und speichern löscht die Werte des Tages. + kcal rechnet zum Tageswert dazu.',
              'Claude fragen: öffnet einen neuen temporären Chat mit deinem Text – dort nur abschicken. Claude schätzt kcal, Eiweiß, Kohlenhydrate, Ballaststoffe und Fett und antwortet mit einem Codeblock („KCAL v2“). Den ganzen Codeblock kopieren und bei „Antwort“ einfügen, dann dazurechnen oder ersetzen.',
-             'Startseite: Mini-Übersicht mit heutigem Gewicht, kcal (bei gesetztem Ziel „x / Ziel“) und Eiweiß; Antippen öffnet das Modul.',
+             'Startseite: Mini-Übersicht mit heutigem Gewicht, kcal und Eiweiß (jeweils „x / Ziel“); Antippen öffnet das Modul.',
              'Einträge bis 30 Tage im Voraus sind möglich (geplant); Diagramme reichen nur bis heute.',
-             'Ziele (kcal, Gewicht) über das Einstellungs-Symbol im Modul; sie erscheinen als gestrichelte Linie.']),
+             'Ziele (kcal, Gewicht) über das Einstellungs-Symbol im Modul; sie gelten auf allen Geräten und erscheinen als gestrichelte Linie.',
+             'Makro-Ziele werden berechnet: Eiweiß 1,6 g je kg Körpergewicht (immer der aktuellste eingetragene Wert), Fett 30 % der Ziel-kcal (ohne kcal-Ziel 0,8 g je kg), Kohlenhydrate = Rest der Ziel-kcal, Ballaststoffe 30 g (DGE-Orientierungswert).',
+             'Punkte (Wert im Modul unter „Punkte“, Standard 0): „kcal unter Ziel“, wenn die kcal eines Tages über 0 und unter dem Ziel liegen – vergeben, sobald der Tag vorbei ist. „Eiweiß-Ziel erreicht“, sobald das Eiweiß des Tages das Ziel erreicht (Gewicht: aktuellster Wert bis zu diesem Tag). Ein vergangener Tag wird einmal bewertet; spätere Änderungen an Zielen oder Punktwerten ändern ihn nicht, nur eine Änderung seiner Einträge.']),
           doc('Wecker',
             ['Nur iPhone/iPad mit der App „Kurzbefehle“: Eine Web-App darf keine Wecker stellen. Das übernehmen zwei Kurzbefehle, deren Namen genau stimmen müssen. Die App legt die Uhrzeiten in die Zwischenablage, der Kurzbefehl liest sie dort.',
              'Kurzbefehl „PA Wecker stellen“: Zwischenablage abrufen → Text teilen (Zwischenablage, nach Neue Zeilen) → Wiederholen mit jedem (Geteilter Text) → darin: Datumsangaben aus Eingabe abrufen (Wiederholungsobjekt) → Wecker erstellen (Uhrzeit: Datumsangaben). Optional zum Schluss: Mitteilung anzeigen.',
@@ -3259,6 +3289,43 @@
 
     const byNext = (a, b) => (a._r?.nextAt ?? Infinity) - (b._r?.nextAt ?? Infinity) || (a.createdAt || 0) - (b.createdAt || 0);
 
+    /* ---- Punkte (Punktebuch des Kerns) ----
+       done-<ToDo>  → „ToDo abgehakt“ (Bezug = ToDo-ID, Betrag bei jedem neuen Abhaken; Wiederöffnen = 0)
+       day-<Tag>    → „Alle ToDos des Tages“ (alle ToDos des Tages erledigt, keines davon verpasst)
+       Gebuchte Beträge bleiben stehen; neu bewertet wird nur bei einem neuen Abhaken bzw. wenn der Tag nicht mehr vollständig ist. */
+    const ptsDate = k => `${k.slice(8, 10)}.${k.slice(5, 7)}.`;
+    async function bookPoints(ctx, ref, cond, eventAt, reason) {
+      const e = await ctx.points.get(ref);
+      if (!cond) { if (e && !e.deletedAt && e.amount !== 0) await ctx.points.set(ref, 0, reason); return; }
+      const fresh = !e || (eventAt || 0) > (e.updatedAt || 0);          // neues Abhaken nach der letzten Buchung
+      if (e && e.deletedAt && !fresh) return;                            // Punktebuch gelöscht → nicht wiederbeleben
+      if (e && !e.deletedAt && !fresh && e.amount !== 0) return;         // gebucht → Betrag bleibt
+      if (e && !e.deletedAt && !fresh && e.amount === 0 && e.reason === reason) return;
+      await ctx.points.set(ref, fresh || !e || e.deletedAt ? ctx.points.value(ref.startsWith('day-') ? 'day-all' : 'done') : e.amount, reason);
+    }
+    let pointsRunning = null, pointsAgain = false;
+    async function syncPoints(ctx) {
+      if (ctx.readOnly) return;
+      if (pointsRunning) { pointsAgain = true; return pointsRunning; }
+      pointsRunning = (async () => {
+        const todos = await col.raw();   // inkl. gelöschter: deren Löschen ändert einen Tag
+        const days = new Map();   // Tag → { n, open, missed, changed }
+        const g = k => days.get(k) || (days.set(k, { n: 0, open: 0, missed: 0, changed: 0 }), days.get(k));
+        for (const t of todos) {
+          const d = t.done ? dayOf(t) : t.day;
+          if (t.deletedAt) { if (d) g(d).changed = Math.max(g(d).changed, t.updatedAt || 0); continue; }   // Punkte gelöschter ToDos bleiben
+          await bookPoints(ctx, `done-${t.id}`, !!t.done, t.doneAt, String(t.title || 'ToDo').slice(0, 80));
+          if (t.missedFrom) { const x = g(t.missedFrom); x.missed++; x.changed = Math.max(x.changed, t.updatedAt || 0); }
+          if (!d) continue;
+          const x = g(d); x.n++; if (!t.done) x.open++;
+          x.changed = Math.max(x.changed, t.updatedAt || 0);
+        }
+        for (const [d, x] of days) await bookPoints(ctx, `day-${d}`, x.n > 0 && !x.open && !x.missed, x.changed, `Alle ToDos ${ptsDate(d)}`);
+      })();
+      try { await pointsRunning; } catch (e) { ctx.log.warn('Punkte: ' + e.message); }
+      finally { pointsRunning = null; if (pointsAgain) { pointsAgain = false; syncPoints(ctx); } }
+    }
+
     async function create(ctx, { title, note = '', intervalMin, day }) {
       const t = await col.add({ title, note, stage: 'custom', intervalMin, day, deadline: null, overdueMin: 15, done: false, doneAt: null, seenAt: null });
       await ctx.reminders.set(t.id, remArgs(ctx, t));
@@ -3416,15 +3483,18 @@
       const { h, dialog, toast } = ctx.ui;
       const c = await cfg(ctx);
       const ivEd = intervalEditor(ctx, c.intervalMin, () => {});
+      const ptsSec = ctx.points.settingsSection();
       const ok = await dialog(close => h('form', { onsubmit: e => { e.preventDefault(); close(true); } },
         h('h3', { class: 'row', style: { gap: '8px' } }, ctx.ui.icon('settings'), 'ToDos'),
         h('div', { class: 'stack' },
-          h('div', { class: 'field' }, h('span', { class: 'small muted', style: { display: 'block', marginBottom: '4px' } }, 'Standard-Intervall'), ivEd.el)),
+          h('div', { class: 'field' }, h('span', { class: 'small muted', style: { display: 'block', marginBottom: '4px' } }, 'Standard-Intervall'), ivEd.el),
+          ptsSec ? ptsSec.el : null),
         h('div', { class: 'dlg-actions' },
           h('button', { type: 'button', class: 'btn', onclick: () => close(false) }, 'Abbrechen'),
           h('button', { type: 'submit', class: 'btn btn-primary' }, 'Speichern'))), { label: 'ToDo-Einstellungen' });
       if (!ok) return;
       if (ivEd.get() >= 1) await ctx.settings.set('defaultIntervalMin', ivEd.get());
+      if (ptsSec) await ptsSec.save();
       toast('Gespeichert');
     }
 
@@ -3441,11 +3511,22 @@
     App.register({
       id: 'todos', name: 'ToDos', icon: 'todos', order: 10, homeTile: false,
       description: 'Aufgaben je Tag mit hartnäckigen Erinnerungen', category: 'Alltag',
-      version: '2.0.0', schemaVersion: 1, migrations: {},
+      version: '2.1.0', schemaVersion: 1, migrations: {},
+      points: [
+        { id: 'done', label: 'ToDo abgehakt', default: 0 },
+        { id: 'day-all', label: 'Alle ToDos des Tages', default: 0 },
+      ],
 
       async init(ctx) { col = ctx.store.collection('todos', { sync: true }); },
 
-      async background(ctx) { if (!ctx.readOnly) await loadAll(ctx); },
+      async background(ctx) {
+        if (ctx.readOnly) return;
+        await loadAll(ctx);
+        const run = ctx.util.debounce(() => syncPoints(ctx), 800);
+        ctx.events.on('store:changed', e => { if (e && e.moduleId === 'todos' && e.collection === 'todos') run(); });
+        ctx.every(10 * 60000, run);   // Tageswechsel: verpasste ToDos beenden „alle erledigt“
+        await syncPoints(ctx);
+      },
 
       async mount(el, ctx, route) {
         const { h, toast } = ctx.ui; const U = ctx.util;
@@ -3814,45 +3895,127 @@
       return wrap;
     }
 
-    /** Einstellungen des Moduls: Ziele */
+    /* ---- Ziele (synchronisiert: ernaehrung/c:config/ziele) ----
+       kcalGoal und weightGoal stellst du ein; Makro-Ziele werden berechnet:
+       Eiweiß 1,6 g je kg (aktuellstes Gewicht) · Fett 30 % der Ziel-kcal (ohne kcal-Ziel 0,8 g/kg) ·
+       Kohlenhydrate = Rest der Ziel-kcal · Ballaststoffe 30 g (DGE-Orientierungswert). */
+    let cfgCol;
+    const PROTEIN_PER_KG = 1.6, FAT_SHARE = 0.3, FAT_PER_KG = 0.8, FIBER_G = 30;
+    async function getGoals(ctx) {
+      const r = cfgCol ? await cfgCol.get('ziele') : null;
+      if (r) return { kcalGoal: r.kcalGoal ?? null, weightGoal: r.weightGoal ?? null };
+      return { kcalGoal: await ctx.settings.get('kcalGoal', null), weightGoal: await ctx.settings.get('weightGoal', null) };   // vor 1.17.0: nur lokal
+    }
+    async function setGoals(ctx, g) {
+      if (await cfgCol.get('ziele')) await cfgCol.update('ziele', g); else await cfgCol.add({ id: 'ziele', ...g });
+      await ctx.settings.set('kcalGoal', g.kcalGoal); await ctx.settings.set('weightGoal', g.weightGoal);
+    }
+    /** Makro-Ziele in g (gerundet) aus kcal-Ziel und Körpergewicht */
+    function macroGoals(kcal, w) {
+      const p = w ? PROTEIN_PER_KG * w : null;
+      const f = kcal ? FAT_SHARE * kcal / 9 : (w ? FAT_PER_KG * w : null);
+      const c = kcal && p != null ? Math.max(0, (kcal - 4 * p - 9 * f) / 4) : null;
+      const rd = v => (v == null ? null : Math.round(v));
+      return { proteinG: rd(p), carbsG: rd(c), fiberG: FIBER_G, fatG: rd(f) };
+    }
+    /** aktuellstes Gewicht bis einschließlich Tag k (Standard: heute) */
+    async function latestWeight(k = todayKey()) {
+      const all = (await col.all()).filter(r => isKey(r.id) && r.id <= k && r.weightKg != null).sort((a, b) => (a.id < b.id ? 1 : -1));
+      return all.length ? all[0].weightKg : null;
+    }
+
+    /* ---- Punkte (Punktebuch des Kerns) ----
+       kcal-<Tag>    → kcal des Tages > 0 und < Ziel; bewertet, sobald der Tag vorbei ist
+       protein-<Tag> → Eiweiß ≥ 1,6 g/kg (aktuellstes Gewicht bis zu diesem Tag); heute sofort, danach fest
+       Vergangene Tage werden einmal bewertet (auch mit 0) und nur neu bewertet, wenn ihr Eintrag später geändert wird.
+       Spätere Änderungen an Zielen oder Punktwerten ändern gebuchte Tage nicht. */
+    let evalRunning = null, evalAgain = false;
+    async function evalPoints(ctx) {
+      if (ctx.readOnly) return;
+      if (evalRunning) { evalAgain = true; return evalRunning; }
+      evalRunning = (async () => {
+        const all = (await col.all()).filter(r => isKey(r.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
+        const { kcalGoal } = await getGoals(ctx);
+        const today = todayKey();
+        let w = null;
+        for (const r of all) {
+          if (r.id > today) break;
+          if (r.weightKg != null) w = r.weightKg;
+          const past = r.id < today, ru = r.updatedAt || 0;
+          const pGoal = macroGoals(kcalGoal, w).proteinG;
+          const checks = [
+            { ref: `protein-${r.id}`, action: 'protein', live: true, reason: `Eiweiß-Ziel ${fmtShort(r.id)}.`,
+              cond: pGoal != null && r.proteinG != null && r.proteinG >= pGoal },
+            { ref: `kcal-${r.id}`, action: 'kcal', live: false, reason: `kcal unter Ziel ${fmtShort(r.id)}.`,
+              cond: !!kcalGoal && r.kcal != null && r.kcal > 0 && r.kcal < kcalGoal },
+          ];
+          for (const c of checks) {
+            if (!past && !c.live) continue;
+            const e = await ctx.points.get(c.ref);
+            if (e && ru <= (e.updatedAt || 0) && (past || e.deletedAt)) continue;   // schon bewertet bzw. Punktebuch gelöscht
+            const keep = e && !e.deletedAt && e.amount > 0;
+            const amount = c.cond ? (keep ? e.amount : ctx.points.value(c.action)) : 0;
+            if (!past && !c.cond && (!e || e.deletedAt || e.amount === 0)) continue;   // heute: nichts anzulegen
+            await ctx.points.set(c.ref, amount, c.reason, { force: past, at: Math.min(Date.now(), dateOf(r.id).getTime()) });
+          }
+        }
+      })();
+      try { await evalRunning; } catch (e) { ctx.log.warn('Punkte: ' + e.message); }
+      finally { evalRunning = null; if (evalAgain) { evalAgain = false; evalPoints(ctx); } }
+    }
+
+    /** Einstellungen des Moduls: Ziele und Punkte */
     async function openSettings(ctx) {
       const { h, dialog, toast } = ctx.ui;
-      const kg = await ctx.settings.get('weightGoal', null), kc = await ctx.settings.get('kcalGoal', null);
-      const ng = await ctx.settings.get('nutGoals', {});
+      const { weightGoal: kg, kcalGoal: kc } = await getGoals(ctx);
+      const w = await latestWeight();
       const kcIn = h('input', { type: 'text', inputmode: 'numeric', value: kc != null ? String(kc) : '', placeholder: 'z. B. 2000', autocomplete: 'off' });
       const kgIn = h('input', { type: 'text', inputmode: 'decimal', value: kg != null ? fmtKg(kg) : '', placeholder: 'z. B. 75,0', autocomplete: 'off' });
-      const nIn = Object.fromEntries(NUTS.map(n => [n.k, h('input', { type: 'text', inputmode: 'decimal', value: fmtGIn(ng[n.k] ?? null), placeholder: '–', autocomplete: 'off' })]));
+      const macroBox = h('div', { class: 'macro-goals' });
+      const renderMacros = () => {
+        const a = parseNum(kcIn.value, true);
+        const m = macroGoals(Number.isFinite(a) && a >= 500 ? a : null, w);
+        macroBox.replaceChildren(
+          h('div', { class: 'mg-h' }, 'Makros / Tag', h('span', { class: 'muted' }, w != null ? ` · ${fmtKg(w)} kg` : ' · Gewicht fehlt')),
+          h('div', { class: 'mg-grid' }, NUTS.map(n => h('div', { class: 'mg' }, h('div', { class: 'v' }, m[n.k] != null ? `${fmtG(m[n.k])} g` : '–'), h('div', { class: 'l' }, n.label)))));
+      };
+      kcIn.addEventListener('input', renderMacros);
+      renderMacros();
+      const ptsSec = ctx.points.settingsSection();
       const msg = h('div', { class: 'small', style: { color: 'var(--danger)', minHeight: '1.2em' } });
       const ok = await dialog(close => h('form', { onsubmit: e => {
         e.preventDefault();
         const a = parseNum(kcIn.value, true), b = parseNum(kgIn.value);
         if (Number.isNaN(a) || (a != null && (a < 500 || a > 10000))) { msg.textContent = 'kcal-Ziel bitte zwischen 500 und 10.000.'; return; }
         if (Number.isNaN(b) || (b != null && (b < 20 || b > 400))) { msg.textContent = 'Zielgewicht bitte zwischen 20 und 400 kg.'; return; }
-        for (const n of NUTS) { const v = parseNum(nIn[n.k].value); if (Number.isNaN(v) || (v != null && (v < 0 || v > 2000))) { msg.textContent = `${n.label}: bitte Gramm zwischen 0 und 2.000.`; return; } }
         close(true);
       } },
         h('h3', { class: 'row', style: { gap: '8px' } }, ctx.ui.icon('settings'), 'Ziele pro Tag'),
         h('div', { class: 'stack' },
-          h('label', { class: 'field' }, h('span', {}, 'kcal pro Tag (leer = kein Ziel)'), kcIn),
-          h('label', { class: 'field' }, h('span', {}, 'Zielgewicht in kg (leer = kein Ziel)'), kgIn),
-          h('div', { class: 'nut-grid' }, NUTS.map(n => h('label', { class: 'field' }, h('span', {}, `${n.label} (g)`), nIn[n.k]))),
-          h('p', { class: 'small muted', style: { margin: 0 } }, 'Die Ziele erscheinen als gestrichelte Linie in den Diagrammen.'),
+          h('label', { class: 'field' }, h('span', {}, 'kcal pro Tag'), kcIn),
+          h('label', { class: 'field' }, h('span', {}, 'Zielgewicht (kg)'), kgIn),
+          macroBox,
+          ptsSec ? ptsSec.el : null,
           msg),
         h('div', { class: 'dlg-actions' },
           h('button', { type: 'button', class: 'btn', onclick: () => close(false) }, 'Abbrechen'),
           h('button', { type: 'submit', class: 'btn btn-primary' }, 'Speichern'))), { label: 'Ziele' });
       if (!ok) return;
       const a = parseNum(kcIn.value, true), b = parseNum(kgIn.value);
-      await ctx.settings.set('kcalGoal', a == null ? null : Math.round(a));
-      await ctx.settings.set('weightGoal', b == null ? null : r1(b));
-      await ctx.settings.set('nutGoals', Object.fromEntries(NUTS.map(n => { const v = parseNum(nIn[n.k].value); return [n.k, v == null ? null : r1(v)]; })));
+      await setGoals(ctx, { kcalGoal: a == null ? null : Math.round(a), weightGoal: b == null ? null : r1(b) });
+      if (ptsSec) await ptsSec.save();
+      evalPoints(ctx);   // heutiger Tag mit neuen Werten
       toast('Gespeichert');
     }
 
     App.register({
       id: 'ernaehrung', name: 'Ernährung', icon: 'apple', order: 20, homeTile: false,
       description: 'Gewicht, Kalorien und Nährstoffe pro Tag mit Verlauf', category: 'Gesundheit',
-      version: '1.5.0', schemaVersion: 1, migrations: {},
+      version: '1.7.0', schemaVersion: 1, migrations: {},
+      points: [
+        { id: 'kcal', label: 'kcal unter Ziel', default: 0 },
+        { id: 'protein', label: 'Eiweiß-Ziel erreicht', default: 0 },
+      ],
 
       /* Datensatz (ernaehrung/tage, synchronisiert): id = Datum „JJJJ-MM-TT“ (ein Eintrag pro Tag)
          { id, createdAt, updatedAt, deletedAt, date: 'JJJJ-MM-TT',
@@ -3861,7 +4024,24 @@
            log: [ { id, at, source: 'claude'|'manuell', mode: 'add'|'set', kcal, proteinG, carbsG, fiberG, fatG,
                     items: [ { name, amount, kcal, proteinG, carbsG, fiberG, fatG } ] } ]   (ab 1.6.0, optional) }
          Die Tageswerte sind maßgeblich; das Protokoll hält fest, woher sie kommen. */
-      async init(ctx) { col = ctx.store.collection('tage', { sync: true }); },
+      async init(ctx) {
+        col = ctx.store.collection('tage', { sync: true });
+        cfgCol = ctx.store.collection('config', { sync: true });   // ab 1.17.0: Ziele { kcalGoal, weightGoal } unter ID „ziele“
+      },
+
+      async background(ctx) {
+        if (ctx.readOnly) return;
+        // Ziele aus der lokalen Einstellung (vor 1.17.0) einmalig synchronisiert übernehmen
+        if (!(await cfgCol.get('ziele'))) {
+          const kc = await ctx.settings.get('kcalGoal', null), kg = await ctx.settings.get('weightGoal', null);
+          if (kc != null || kg != null) await cfgCol.add({ id: 'ziele', kcalGoal: kc, weightGoal: kg });
+        }
+        const run = ctx.util.debounce(() => evalPoints(ctx), 1000);
+        ctx.events.on('store:changed', e => { if (e && e.moduleId === 'ernaehrung' && (e.collection === 'tage' || e.collection === 'config')) run(); });
+        ctx.events.on('app:visible', run);
+        ctx.every(10 * 60000, run);   // Tageswechsel: gestern wird bewertet
+        await evalPoints(ctx);
+      },
 
       /** Mini-Übersicht für die Startseite: heute Gewicht, kcal, Eiweiß. Antippen öffnet das Modul. */
       async widget(el, ctx) {
@@ -3871,12 +4051,13 @@
         const cell = (val, unit, lbl) => h('div', { class: 'w-cell' }, h('div', { class: 'w-val' }, val, h('span', { class: 'w-unit' }, unit)), h('div', { class: 'w-lbl' }, lbl));
         const render = async () => {
           const r = await col.get(todayKey());
-          const goal = await ctx.settings.get('kcalGoal', null);
+          const { kcalGoal: goal } = await getGoals(ctx);
+          const pGoal = macroGoals(goal, await latestWeight()).proteinG;
           box.replaceChildren(
             ctx.ui.icon('apple', 'w-ic'),
             cell(fmtKg(r && r.weightKg), ' kg', 'Gewicht'),
             cell(fmtKcal(r && r.kcal), goal ? ` / ${fmtKcal(goal)}` : ' kcal', goal ? 'kcal' : 'Kalorien'),
-            cell(fmtG(r && r.proteinG), ' g', 'Eiweiß'));
+            cell(fmtG(r && r.proteinG), pGoal ? ` / ${fmtG(pGoal)} g` : ' g', 'Eiweiß'));
         };
         const re = ctx.util.debounce(render, 150);
         ctx.events.on('store:changed', e => { if (e.moduleId === 'ernaehrung') re(); });
@@ -4061,8 +4242,8 @@
         /* Verlauf: Kennzahlen, Diagramme, Tabelle */
         const renderCharts = async () => {
           const all = (await col.all()).filter(r => isKey(r.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
-          const kcalGoal = await ctx.settings.get('kcalGoal', null), weightGoal = await ctx.settings.get('weightGoal', null);
-          const nutGoals = await ctx.settings.get('nutGoals', {});
+          const { kcalGoal, weightGoal } = await getGoals(ctx);
+          const nutGoals = macroGoals(kcalGoal, await latestWeight());
           const end = todayKey();
           const R = RANGES.find(r => r.id === range) || RANGES[1];
           const start = R.days ? addDays(end, -(R.days - 1)) : (all.length && all[0].id < end ? all[0].id : end);

@@ -1,6 +1,6 @@
 # Persönliche App – Grundregeln für Claude
 
-Verbindliche Architektur: `ARCHITEKTUR.md` (Dokumentversion 3.1) im Claude-Projekt „Persönliche App“ (Variante A: App auf GitHub Pages, Push- und Sync-Dienst als Cloudflare Worker in `worker/`). Der frühere Nachtrag ist dort eingearbeitet. Dieselben Regeln stehen in `PROJEKTANWEISUNGEN.md` im Projekt.
+Verbindliche Architektur: `ARCHITEKTUR.md` (Dokumentversion 3.2) im Claude-Projekt „Persönliche App“ (Variante A: App auf GitHub Pages, Push- und Sync-Dienst als Cloudflare Worker in `worker/`). Der frühere Nachtrag ist dort eingearbeitet. Dieselben Regeln stehen in `PROJEKTANWEISUNGEN.md` im Projekt.
 
 ## Arbeitsweise
 

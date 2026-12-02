@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.17.0 – 2026-12-02
+
+Punkte aus ToDos und Ernährung, automatische Makro-Ziele.
+
+- Modul `todos` 2.1.0: Punkte-Aktionen `done` („ToDo abgehakt“, Bezug `done-<ToDo-ID>`) und `day-all` („Alle ToDos des Tages“, Bezug `day-<JJJJ-MM-TT>`: mindestens ein ToDo, alle erledigt, keines von diesem Tag verpasst). Abgleich in `background()` bei jeder Änderung der Sammlung `todos` (auch von anderen Geräten) und alle 10 Minuten. Wieder öffnen bzw. ein neues offenes ToDo am Tag setzt den Betrag auf 0; gebuchte Beträge bleiben, neu bewertet wird nur bei einem neuen Abhaken bzw. einer Änderung an den ToDos dieses Tages. Punktwerte im Einstellungsdialog des Moduls (Standard 0).
+- Modul `ernaehrung` 1.7.0:
+  - Punkte-Aktionen `kcal` („kcal unter Ziel“: kcal > 0 und < Ziel, bewertet sobald der Tag vorbei ist) und `protein` („Eiweiß-Ziel erreicht“: Eiweiß ≥ Ziel, heute sofort). Vergangene Tage werden einmal bewertet (auch mit 0) und nur neu bewertet, wenn ihr Tageseintrag danach geändert wird; spätere Änderungen an Zielen oder Punktwerten ändern gebuchte Tage nicht.
+  - Makro-Ziele berechnet statt manuell: Eiweiß 1,6 g/kg (aktuellstes Gewicht; für die Punkte eines Tages das aktuellste bis zu diesem Tag), Fett 30 % der Ziel-kcal (ohne kcal-Ziel 0,8 g/kg), Kohlenhydrate = Rest der Ziel-kcal, Ballaststoffe 30 g (DGE-Orientierungswert). Die bisherige lokale Einstellung `nutGoals` bleibt gespeichert, wird aber nicht mehr verwendet.
+  - Ziele `kcalGoal`/`weightGoal` synchronisiert in der neuen Sammlung `config` (ID `ziele`); beim ersten Start einmalig aus der lokalen Einstellung übernommen.
+  - Startseiten-Widget: Eiweiß als „x / Ziel“.
+- Kern: `ctx.points.get(bezug)` (Eintrag inkl. gelöschter) und `set(…, { force })` (schreibt auch bei unverändertem Betrag, für „bewertet am“).
+- Kern: `background()`-Hooks laufen mit eigenem Kontext (`Registry.background`); Ereignis-Abos und Intervalle bleiben dauerhaft. Behebt, dass Abos aus `background()` endeten, wenn das Modul beim Start geöffnet war und dann verlassen wurde (betraf u. a. den Punkteabgleich der Ziele).
+- Einstellungen → Dokumentation: ToDos, Ernährung, Belohnungen ergänzt.
+
+Geänderte Dateien: `index.html`, `CHANGELOG.md`. Worker, D1, `sw.js` und Manifest unverändert. Keine Schema-Änderung (nur neue Sammlung `ernaehrung/config` und optionale Felder).
+
 ## 1.16.0 – 2026-12-02
 
 Punkte und Belohnungen.
